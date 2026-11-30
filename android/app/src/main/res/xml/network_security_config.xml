@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext is allowed only so an admin CAN point the app at a plain-HTTP LAN service; prefer HTTPS with a private CA
+     installed on the device. Tighten to a <domain-config> for your server once its host is fixed. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

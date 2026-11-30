@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.JamTab" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#14171C</item>
+        <item name="android:statusBarColor">#14171C</item>
+        <item name="android:navigationBarColor">#14171C</item>
+    </style>
+</resources>

@@ -1,0 +1,10 @@
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+server/data/
+server/certs/
+__pycache__/
+node_modules/

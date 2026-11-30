@@ -1,0 +1,28 @@
+# Hardened deployment for the Jam Tab helper service (LAN only).
+services:
+  jamtab:
+    build: .
+    read_only: true
+    tmpfs: [/tmp]
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 2g
+    cpus: 2
+    volumes:
+      - ./data:/data            # its own data folder only; no other host mounts, no docker socket
+      - ./certs:/certs:ro
+    environment:
+      MAX_UPLOAD_MB: "200"
+      USER_QUOTA_MB: "2000"
+      # TRANSCRIBE_CMD: "/opt/engine/transcribe {in} {out}"
+    command: ["serve", "--cert", "/certs/server.crt", "--key", "/certs/server.key"]   # add: --client-ca /certs/ca.crt for mutual TLS
+    ports:
+      - "192.168.1.10:8443:8443"   # CHANGE to Chimera's LAN address; never 0.0.0.0, never router port-forwarded
+    networks: [jamtab_net]
+    restart: unless-stopped
+networks:
+  jamtab_net: {}   # its own network. Docker cannot both publish a port and cut egress on one network: block outbound
+                   # for this subnet on the host (e.g. DOCKER-USER chain: DROP from the subnet to anything but the LAN),
+                   # or put a reverse proxy on an `internal: true` network and publish the proxy instead.

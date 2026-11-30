@@ -1,0 +1,33 @@
+name: Build APK
+on:
+  push: { branches: [main], tags: ['v*'] }
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Decode signing key (optional; falls back to the debug key if secrets are absent)
+        env: { KS_B64: '${{ secrets.JT_KEYSTORE_B64 }}' }
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/jt.jks"; echo "JT_KEYSTORE=$RUNNER_TEMP/jt.jks" >> $GITHUB_ENV; fi
+      - name: Build release APK
+        working-directory: android
+        env:
+          JT_KEYSTORE_PASSWORD: ${{ secrets.JT_KEYSTORE_PASSWORD }}
+          JT_KEY_ALIAS: ${{ secrets.JT_KEY_ALIAS }}
+          JT_KEY_PASSWORD: ${{ secrets.JT_KEY_PASSWORD }}
+          JT_VERSION_CODE: ${{ github.run_number }}
+          JT_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('0.0.{0}', github.run_number) }}
+        run: gradle --no-daemon assembleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: jam-tab-apk, path: android/app/build/outputs/apk/release/*.apk }
+      - name: Attach to GitHub release (tags only)
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with: { files: android/app/build/outputs/apk/release/*.apk }
