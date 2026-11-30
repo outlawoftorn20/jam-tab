@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-11-30)
+- Fix: any loop (toolbar Loop, bar range, section, this bar) stalled playback with a NaN time, because alphaTab was given `{start,end}` instead of `{startTick,endTick}`.
+- New: "Pick bars on tab" in the Practice panel. Tap the first and last bar to set a loop (touch drag-select does not work in browsers).
+
 ## 1.0.0 (2026-11-30)
 First complete build covering all phases of the brief.
 - Player: alphaTab rendering (tab + standard), synth playback (Sonivox, swappable .sf2), speed 25-200%, loop by bars/sections/selection,

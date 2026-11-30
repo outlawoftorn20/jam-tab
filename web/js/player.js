@@ -136,6 +136,19 @@
       if (r) { S.loop = { start: r.startTick, end: r.endTick }; api.isLooping = true; S.loopOn = true; } else { S.loop = null; }
       syncToggles(); renderLoopInfo();
     });
+    el.addEventListener('click', (e) => {
+      if (!S || !S.pick || !S.api.renderer.boundsLookup) return;
+      const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      let i = -1;
+      for (const sys of S.api.renderer.boundsLookup.staffSystems) {
+        const sb = sys.realBounds; if (y < sb.y || y > sb.y + sb.h) continue;
+        for (const b of sys.bars) { const bb = b.realBounds; if (x >= bb.x && x <= bb.x + bb.w) { i = b.index; break; } }
+        if (i >= 0) break;
+      }
+      if (i < 0) return;
+      if (S.pick.first == null) { S.pick.first = i; JT.toast(`Start bar ${i + 1}. Now tap the last bar of the loop`); return; }
+      const a = S.pick.first; S.pick = null; setLoopBars(Math.min(a, i), Math.max(a, i)); $('#t-pickloop') && ($('#t-pickloop').textContent = 'Pick bars on tab');
+    });
     api.soundFontLoad.on((e) => { $('#p-loading').textContent = `Loading sound… ${Math.round((e.loaded / e.total) * 100)}%`; });
     const buf = await JT.lib.bytes(S.song.id);
     if (S.song.kind === 'tex') api.tex(new TextDecoder().decode(buf), S.initialTracks);
@@ -268,7 +281,7 @@
   function setLoopBars(a, b) {
     a = Math.max(0, Math.min(a, b)); b = Math.min(S.bars.length - 1, Math.max(a, b));
     S.loop = { start: S.bars[a].start, end: S.bars[b].start + S.bars[b].dur - 1 };
-    S.api.playbackRange = S.loop; S.api.isLooping = true; S.loopOn = true; S.lastTick = 0; S.trainer.loops = 0;
+    S.api.playbackRange = { startTick: S.loop.start, endTick: S.loop.end }; S.api.isLooping = true; S.loopOn = true; S.lastTick = 0; S.trainer.loops = 0;
     syncToggles(); renderLoopInfo();
   }
   function clearLoop() {
@@ -401,6 +414,7 @@
     b.append(h('div', { class: 'row' }, 'Bars ', h('input', { id: 'loop-a', type: 'number', min: 1, max: S.bars.length, value: 1 }), ' to ', h('input', { id: 'loop-b', type: 'number', min: 1, max: S.bars.length, value: S.bars.length }),
       h('button', { onclick: () => setLoopBars(+$('#loop-a').value - 1, +$('#loop-b').value - 1) }, 'Loop'),
       h('button', { onclick: () => setLoopBars(S.bar, S.bar) }, 'This bar'),
+      h('button', { id: 't-pickloop', onclick: (ev) => { if (S.pick) { S.pick = null; ev.target.textContent = 'Pick bars on tab'; return; } S.pick = { first: null }; ev.target.textContent = 'Cancel picking'; JT.toast('Tap the first bar of the loop on the tab'); } }, S.pick ? 'Cancel picking' : 'Pick bars on tab'),
       h('button', { onclick: clearLoop }, 'Clear')));
     b.append(h('div', { id: 'loop-info', class: 'hint' }));
     const secs = S.bars.map((x, i) => (x.section ? { name: x.section, bar: i } : null)).filter(Boolean);
